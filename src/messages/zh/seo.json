@@ -1,0 +1,26 @@
+{
+  "home": {
+    "title": "首頁",
+    "description": "以優惠價格發現優質產品。香港網上購物，快速送貨。"
+  },
+  "products": {
+    "title": "所有產品",
+    "description": "瀏覽我們的完整產品系列。網上尋找最佳優惠。"
+  },
+  "cart": {
+    "title": "購物車"
+  },
+  "checkout": {
+    "title": "結賬"
+  },
+  "account": {
+    "title": "我的帳戶"
+  },
+  "search": {
+    "title": "搜尋"
+  },
+  "notFound": {
+    "title": "找不到頁面",
+    "description": "你要找的頁面不存在。"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "home": {
+    "title": "Home",
+    "description": "Discover amazing products at great prices. Shop online with fast delivery in Hong Kong."
+  },
+  "products": {
+    "title": "All Products",
+    "description": "Browse our full collection of products. Find the best deals online."
+  },
+  "cart": {
+    "title": "Shopping Cart"
+  },
+  "checkout": {
+    "title": "Checkout"
+  },
+  "account": {
+    "title": "My Account"
+  },
+  "search": {
+    "title": "Search"
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "description": "The page you are looking for does not exist."
+  }
+}

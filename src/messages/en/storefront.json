@@ -1,0 +1,95 @@
+{
+  "home": {
+    "hero": {
+      "title": "Welcome to Our Store",
+      "subtitle": "Discover amazing products at great prices",
+      "cta": "Shop Now"
+    },
+    "featured": "Featured Products",
+    "newArrivals": "New Arrivals",
+    "categories": "Shop by Category"
+  },
+  "product": {
+    "price": "Price",
+    "originalPrice": "Original Price",
+    "stock": "{count} in stock",
+    "outOfStock": "Out of Stock",
+    "sku": "SKU",
+    "category": "Category",
+    "variants": "Options",
+    "quantity": "Quantity",
+    "description": "Description",
+    "relatedProducts": "You May Also Like"
+  },
+  "cart": {
+    "title": "Shopping Cart",
+    "items": "{count, plural, =0 {No items} =1 {1 item} other {# items}}",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "freeShipping": "Free",
+    "total": "Total",
+    "remove": "Remove",
+    "updateQuantity": "Update quantity"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "contactInfo": "Contact Information",
+    "email": "Email",
+    "phone": "Phone",
+    "shippingAddress": "Shipping Address",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "address": "Address",
+    "city": "City",
+    "district": "District",
+    "paymentMethod": "Payment Method",
+    "orderNotes": "Order Notes (Optional)",
+    "placeOrder": "Place Order",
+    "processing": "Processing..."
+  },
+  "payment": {
+    "stripe": "Credit Card / Apple Pay / Google Pay",
+    "alipayHk": "AlipayHK",
+    "payme": "PayMe",
+    "fps": "FPS (Faster Payment System)",
+    "scanQr": "Scan QR Code to Pay",
+    "openApp": "Open App to Pay",
+    "expiresIn": "Expires in {minutes}:{seconds}",
+    "expired": "QR Code Expired",
+    "regenerate": "Generate New QR Code",
+    "waitingConfirmation": "Waiting for payment confirmation...",
+    "paymentSuccess": "Payment Successful!",
+    "paymentFailed": "Payment Failed",
+    "fpsNote": "Please transfer the exact amount via FPS. Your order will be confirmed after manual verification.",
+    "fpsInstructions": "1. Open your banking app\n2. Scan the QR code or use FPS ID\n3. Transfer the exact amount shown\n4. Your order will be confirmed shortly"
+  },
+  "order": {
+    "confirmation": "Order Confirmed",
+    "thankYou": "Thank you for your order!",
+    "orderNumber": "Order Number",
+    "status": "Status",
+    "date": "Date",
+    "details": "Order Details",
+    "tracking": "Track Order",
+    "history": "Order History",
+    "statusPending": "Pending",
+    "statusConfirmed": "Confirmed",
+    "statusProcessing": "Processing",
+    "statusShipped": "Shipped",
+    "statusDelivered": "Delivered",
+    "statusCancelled": "Cancelled",
+    "statusRefunded": "Refunded"
+  },
+  "account": {
+    "title": "My Account",
+    "profile": "Profile",
+    "orders": "My Orders",
+    "settings": "Settings"
+  },
+  "search": {
+    "title": "Search Results",
+    "placeholder": "Search products...",
+    "resultsFor": "Results for \"{query}\"",
+    "noResults": "No results found for \"{query}\""
+  }
+}

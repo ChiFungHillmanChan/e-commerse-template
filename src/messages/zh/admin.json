@@ -1,0 +1,108 @@
+{
+  "sidebar": {
+    "dashboard": "控制台",
+    "products": "產品",
+    "categories": "分類",
+    "orders": "訂單",
+    "customers": "客戶",
+    "payments": "付款",
+    "settings": "設定",
+    "backToStore": "返回商店"
+  },
+  "dashboard": {
+    "title": "控制台",
+    "totalRevenue": "總收入",
+    "todayOrders": "今日訂單",
+    "totalProducts": "產品總數",
+    "lowStock": "低庫存商品",
+    "recentOrders": "最近訂單"
+  },
+  "products": {
+    "title": "產品",
+    "addProduct": "新增產品",
+    "editProduct": "編輯產品",
+    "productName": "產品名稱",
+    "nameEn": "名稱（英文）",
+    "nameZh": "名稱（中文）",
+    "descriptionEn": "描述（英文）",
+    "descriptionZh": "描述（中文）",
+    "price": "價格",
+    "compareAtPrice": "原價",
+    "stock": "庫存",
+    "sku": "貨號",
+    "category": "分類",
+    "status": "狀態",
+    "active": "啟用",
+    "inactive": "停用",
+    "featured": "精選",
+    "images": "圖片",
+    "variants": "變體",
+    "seo": "SEO",
+    "seoTitleEn": "SEO 標題（英文）",
+    "seoTitleZh": "SEO 標題（中文）",
+    "seoDescEn": "SEO 描述（英文）",
+    "seoDescZh": "SEO 描述（中文）",
+    "saved": "產品已成功儲存",
+    "deleted": "產品已成功刪除",
+    "confirmDelete": "確定要刪除此產品嗎？"
+  },
+  "categories": {
+    "title": "分類",
+    "addCategory": "新增分類",
+    "editCategory": "編輯分類",
+    "nameEn": "名稱（英文）",
+    "nameZh": "名稱（中文）",
+    "parent": "父分類",
+    "noParent": "無父分類（頂層）",
+    "image": "圖片"
+  },
+  "orders": {
+    "title": "訂單",
+    "orderNumber": "訂單編號",
+    "customer": "客戶",
+    "status": "狀態",
+    "total": "總額",
+    "date": "日期",
+    "updateStatus": "更新狀態",
+    "refund": "退款",
+    "items": "商品",
+    "shippingAddress": "送貨地址",
+    "paymentInfo": "付款資訊"
+  },
+  "customers": {
+    "title": "客戶",
+    "name": "姓名",
+    "email": "電郵",
+    "phone": "電話",
+    "totalOrders": "訂單總數",
+    "joinDate": "加入日期"
+  },
+  "payments": {
+    "title": "付款",
+    "method": "方式",
+    "status": "狀態",
+    "amount": "金額",
+    "confirmFps": "確認轉數快付款",
+    "confirmMessage": "確認已收到此轉數快付款？",
+    "pendingFps": "待確認轉數快付款"
+  },
+  "settings": {
+    "title": "商店設定",
+    "general": "一般",
+    "storeName": "商店名稱",
+    "currency": "貨幣",
+    "shipping": "運費",
+    "shippingFee": "運費金額",
+    "freeShippingThreshold": "免運費門檻",
+    "paymentMethods": "付款方式",
+    "saved": "設定已成功儲存"
+  },
+  "table": {
+    "search": "搜尋...",
+    "noResults": "找不到結果",
+    "showing": "顯示 {from}-{to}，共 {total} 項",
+    "previous": "上一頁",
+    "next": "下一頁",
+    "actions": "操作"
+  }
+}

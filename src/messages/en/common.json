@@ -1,0 +1,50 @@
+{
+  "nav": {
+    "home": "Home",
+    "products": "Products",
+    "categories": "Categories",
+    "cart": "Cart",
+    "account": "Account",
+    "search": "Search",
+    "admin": "Admin",
+    "login": "Login",
+    "logout": "Logout",
+    "register": "Register"
+  },
+  "footer": {
+    "about": "About Us",
+    "contact": "Contact",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "shipping": "Shipping Policy",
+    "returns": "Returns & Refunds",
+    "copyright": "© {year} {storeName}. All rights reserved."
+  },
+  "language": {
+    "en": "English",
+    "zh": "中文"
+  },
+  "currency": "HKD",
+  "actions": {
+    "addToCart": "Add to Cart",
+    "buyNow": "Buy Now",
+    "checkout": "Checkout",
+    "continueShopping": "Continue Shopping",
+    "viewDetails": "View Details",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit",
+    "loading": "Loading...",
+    "search": "Search..."
+  },
+  "empty": {
+    "cart": "Your cart is empty",
+    "products": "No products found",
+    "orders": "No orders yet"
+  }
+}
