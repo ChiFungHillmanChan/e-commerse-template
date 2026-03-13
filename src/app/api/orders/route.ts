@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { orderSchema } from '@/lib/validators'
 import { getRateLimitResponse } from '@/lib/rate-limit'
+import { sendEmail } from '@/lib/email/send'
+import { OrderConfirmationEmail } from '@/lib/email/templates/order-confirmation'
 
 export async function POST(request: Request) {
   // Rate limit
@@ -66,6 +68,20 @@ export async function POST(request: Request) {
       { status: 400 }
     )
   }
+
+  // Fire-and-forget email — don't delay order response
+  sendEmail({
+    to: customerInfo.email,
+    subject: `Order Confirmed: ${orderNumber}`,
+    template: OrderConfirmationEmail({
+      orderNumber: result.orderNumber,
+      items: items.map(i => ({ name: i.productId, quantity: i.quantity, price: 0 })),
+      subtotal: result.subtotal,
+      shippingFee: result.shippingFee,
+      total: result.total,
+      shippingAddress,
+    }),
+  })
 
   return NextResponse.json({
     orderId: result.orderId,

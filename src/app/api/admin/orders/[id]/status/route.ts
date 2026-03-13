@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { sendEmail } from '@/lib/email/send'
+import { OrderStatusUpdateEmail } from '@/lib/email/templates/order-status-update'
 
 async function checkAdmin() {
   const supabase = await createClient()
@@ -64,6 +66,26 @@ export async function PUT(
         .from('payments')
         .update({ status: 'refunded' })
         .eq('order_id', id)
+    }
+
+    // Send status update email to customer
+    if (order.customer_id) {
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('email')
+        .eq('id', order.customer_id)
+        .single()
+
+      if (customer?.email) {
+        sendEmail({
+          to: customer.email,
+          subject: `Order ${order.order_number} - Status Update`,
+          template: OrderStatusUpdateEmail({
+            orderNumber: order.order_number,
+            status,
+          }),
+        })
+      }
     }
 
     return NextResponse.json({ order })
