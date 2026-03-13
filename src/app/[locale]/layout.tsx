@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { routing } from '@/i18n/routing'
 import { Toaster } from '@/components/ui/sonner'
 import '@/app/globals.css'
+import '@/lib/env'
 
 export const metadata: Metadata = {
   title: {
