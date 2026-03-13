@@ -6,6 +6,7 @@ import { routing } from '@/i18n/routing'
 import { Toaster } from '@/components/ui/sonner'
 import '@/app/globals.css'
 import '@/lib/env'
+import { AuthProvider } from '@/components/auth/auth-provider'
 
 export const metadata: Metadata = {
   title: {
@@ -35,7 +36,9 @@ export default async function LocaleLayout({
   return (
     <html lang={locale}>
       <body className="antialiased">
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
         <Toaster />
       </body>
     </html>
