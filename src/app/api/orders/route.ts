@@ -1,184 +1,75 @@
 import { NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-import type { Database } from '@/lib/supabase/types'
-
-type PaymentMethod = Database['public']['Enums']['payment_method']
-
-interface CartItem {
-  productId: string
-  quantity: number
-  unitPrice: number
-  productSnapshot: {
-    name_en: string
-    name_zh: string
-    image?: string
-    sku?: string
-  }
-}
-
-interface CreateOrderBody {
-  items: CartItem[]
-  customerInfo: {
-    email: string
-    firstName: string
-    lastName: string
-    phone?: string
-  }
-  shippingAddress: {
-    line1: string
-    line2?: string
-    city: string
-    state?: string
-    postalCode: string
-    country: string
-  }
-  billingAddress?: {
-    line1: string
-    line2?: string
-    city: string
-    state?: string
-    postalCode: string
-    country: string
-  }
-  paymentMethod: PaymentMethod
-  shippingFee?: number
-  notes?: string
-}
-
-function generateOrderNumber(): string {
-  const now = new Date()
-  const datePart = now.toISOString().slice(2, 10).replace(/-/g, '')
-  const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase()
-  return `ORD-${datePart}-${randomPart}`
-}
+import { createClient } from '@/lib/supabase/server'
+import { orderSchema } from '@/lib/validators'
+import { getRateLimitResponse } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
-  try {
-    const body = (await request.json()) as CreateOrderBody
+  // Rate limit
+  const rateLimited = getRateLimitResponse(request, 'orders')
+  if (rateLimited) return rateLimited
 
-    if (!body.items || body.items.length === 0) {
-      return NextResponse.json(
-        { error: 'At least one item is required' },
-        { status: 400 }
-      )
-    }
+  const body = await request.json()
 
-    if (!body.customerInfo?.email) {
-      return NextResponse.json(
-        { error: 'Customer email is required' },
-        { status: 400 }
-      )
-    }
-
-    if (!body.shippingAddress?.line1 || !body.shippingAddress?.city || !body.shippingAddress?.country) {
-      return NextResponse.json(
-        { error: 'Shipping address (line1, city, country) is required' },
-        { status: 400 }
-      )
-    }
-
-    if (!body.paymentMethod) {
-      return NextResponse.json(
-        { error: 'Payment method is required' },
-        { status: 400 }
-      )
-    }
-
-    const supabase = createAdminClient()
-
-    // Upsert customer record
-    const { data: customer, error: customerError } = await supabase
-      .from('customers')
-      .upsert(
-        {
-          id: body.customerInfo.email,
-          email: body.customerInfo.email,
-          first_name: body.customerInfo.firstName,
-          last_name: body.customerInfo.lastName,
-          phone: body.customerInfo.phone || null,
-          address: body.shippingAddress,
-        },
-        { onConflict: 'id' }
-      )
-      .select('id')
-      .single()
-
-    if (customerError) {
-      console.error('Customer upsert error:', customerError)
-      // Continue without linking customer - not a fatal error
-    }
-
-    // Calculate totals
-    const subtotal = body.items.reduce(
-      (sum, item) => sum + item.unitPrice * item.quantity,
-      0
-    )
-    const shippingFee = body.shippingFee ?? 0
-    const total = subtotal + shippingFee
-
-    const orderNumber = generateOrderNumber()
-
-    // Insert order
-    const { data: order, error: orderError } = await supabase
-      .from('orders')
-      .insert({
-        order_number: orderNumber,
-        customer_id: customer?.id || null,
-        status: 'pending' as const,
-        subtotal,
-        shipping_fee: shippingFee,
-        total,
-        shipping_address: body.shippingAddress,
-        billing_address: body.billingAddress || null,
-        notes: body.notes || null,
-      })
-      .select('id, order_number')
-      .single()
-
-    if (orderError || !order) {
-      console.error('Order insert error:', orderError)
-      return NextResponse.json(
-        { error: 'Failed to create order' },
-        { status: 500 }
-      )
-    }
-
-    // Insert order items
-    const orderItems = body.items.map((item) => ({
-      order_id: order.id,
-      product_id: item.productId,
-      product_snapshot: item.productSnapshot,
-      quantity: item.quantity,
-      unit_price: item.unitPrice,
-      total: item.unitPrice * item.quantity,
-    }))
-
-    const { error: itemsError } = await supabase
-      .from('order_items')
-      .insert(orderItems)
-
-    if (itemsError) {
-      console.error('Order items insert error:', itemsError)
-      // Clean up the order if items fail
-      await supabase.from('orders').delete().eq('id', order.id)
-      return NextResponse.json(
-        { error: 'Failed to create order items' },
-        { status: 500 }
-      )
-    }
-
+  // Validate with shared schema
+  const parsed = orderSchema.safeParse(body)
+  if (!parsed.success) {
     return NextResponse.json(
-      {
-        orderId: order.id,
-        orderNumber: order.order_number,
-      },
-      { status: 201 }
-    )
-  } catch (error) {
-    console.error('Order creation error:', error)
-    return NextResponse.json(
-      { error: 'Failed to create order' },
-      { status: 500 }
+      { error: 'Validation failed', details: parsed.error.issues },
+      { status: 400 }
     )
   }
+
+  const { customerInfo, shippingAddress, items, paymentMethod, notes } = parsed.data
+  const supabase = await createClient()
+
+  // Get authenticated user (optional — guest checkout allowed)
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // Upsert customer record if authenticated (id = auth user UUID)
+  if (user) {
+    const { error: customerError } = await supabase.from('customers').upsert({
+      id: user.id,
+      email: customerInfo.email,
+      first_name: customerInfo.firstName,
+      last_name: customerInfo.lastName,
+      phone: customerInfo.phone || null,
+    })
+
+    if (customerError) {
+      return NextResponse.json({ error: 'Failed to save customer' }, { status: 500 })
+    }
+  }
+
+  // Generate order number
+  const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`
+
+  // Atomic order creation with stock validation
+  const { data: result, error: rpcError } = await supabase.rpc('create_order_with_stock_check', {
+    p_order_number: orderNumber,
+    p_customer_id: user?.id || null,
+    p_user_id: user?.id || null,
+    p_shipping_address: shippingAddress,
+    p_billing_address: null,
+    p_notes: notes || null,
+    p_items: items,
+  })
+
+  if (rpcError) {
+    console.error('Order creation RPC error:', rpcError)
+    return NextResponse.json({ error: 'Failed to create order' }, { status: 500 })
+  }
+
+  // Check if RPC returned an error (out of stock)
+  if (result.error === 'out_of_stock') {
+    return NextResponse.json(
+      { error: 'Some items are out of stock', outOfStockItems: result.items },
+      { status: 400 }
+    )
+  }
+
+  return NextResponse.json({
+    orderId: result.orderId,
+    orderNumber: result.orderNumber,
+    total: result.total,
+  })
 }
