@@ -9,6 +9,10 @@ import { Link } from '@/i18n/navigation'
 import { formatPrice } from '@/lib/utils'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import { WishlistButton } from '@/components/storefront/wishlist-button'
+import { StarRating } from '@/components/storefront/star-rating'
+import { ReviewList } from '@/components/storefront/review-list'
+import { ReviewForm } from '@/components/storefront/review-form'
 
 export const revalidate = 1800
 
@@ -59,6 +63,18 @@ export default async function ProductDetailPage({
     .single()
 
   if (!product) notFound()
+
+  // Fetch review stats
+  const { data: reviewStats } = await supabase
+    .from('reviews')
+    .select('rating')
+    .eq('product_id', product.id)
+    .eq('status', 'approved')
+
+  const reviewCount = reviewStats?.length ?? 0
+  const avgRating = reviewCount > 0
+    ? reviewStats!.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+    : 0
 
   const name = locale === 'zh' ? product.name_zh : product.name_en
   const description = locale === 'zh' ? product.description_zh : product.description_en
@@ -131,7 +147,17 @@ export default async function ProductDetailPage({
             </Link>
           )}
 
-          <h1 className="text-3xl font-bold tracking-tight">{name}</h1>
+          <div className="flex items-start justify-between">
+            <h1 className="text-3xl font-bold tracking-tight">{name}</h1>
+            <WishlistButton productId={product.id} />
+          </div>
+
+          {reviewCount > 0 && (
+            <div className="mt-2 flex items-center gap-2">
+              <StarRating rating={Math.round(avgRating)} />
+              <span className="text-sm text-muted-foreground">({reviewCount} reviews)</span>
+            </div>
+          )}
 
           {/* Price */}
           <div className="mt-4 flex items-center gap-3">
@@ -192,6 +218,15 @@ export default async function ProductDetailPage({
           )}
         </div>
       </div>
+
+      {/* Reviews */}
+      <section className="mt-16">
+        <h2 className="mb-6 text-2xl font-bold tracking-tight">Reviews</h2>
+        <ReviewList productId={product.id} />
+        <div className="mt-8">
+          <ReviewForm productId={product.id} />
+        </div>
+      </section>
 
       {/* Related Products */}
       {related.length > 0 && (

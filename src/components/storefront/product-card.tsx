@@ -2,6 +2,8 @@ import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
 import { formatPrice } from '@/lib/utils'
+import { WishlistButton } from '@/components/storefront/wishlist-button'
+import { StarRating } from '@/components/storefront/star-rating'
 
 interface ProductCardProps {
   product: {
@@ -19,6 +21,8 @@ interface ProductCardProps {
       name_zh: string
       slug: string
     } | null
+    avgRating?: number
+    reviewCount?: number
   }
   locale: string
 }
@@ -64,6 +68,9 @@ export function ProductCard({ product, locale }: ProductCardProps) {
             Featured
           </Badge>
         )}
+        <div className="absolute right-2 bottom-2 z-10" onClick={e => e.preventDefault()}>
+          <WishlistButton productId={product.id} />
+        </div>
         {product.stock === 0 && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40">
             <span className="rounded bg-white px-3 py-1 text-sm font-medium text-black">
@@ -87,6 +94,14 @@ export function ProductCard({ product, locale }: ProductCardProps) {
             </span>
           )}
         </div>
+        {product.avgRating != null && product.avgRating > 0 && (
+          <div className="mt-1 flex items-center gap-1">
+            <StarRating rating={Math.round(product.avgRating)} />
+            {product.reviewCount != null && (
+              <span className="text-xs text-muted-foreground">({product.reviewCount})</span>
+            )}
+          </div>
+        )}
       </div>
     </Link>
   )
