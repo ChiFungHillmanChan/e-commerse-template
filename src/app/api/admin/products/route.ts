@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { slugify } from '@/lib/utils'
+import { getRateLimitResponse } from '@/lib/rate-limit'
 
 async function checkAdmin() {
   const supabase = await createClient()
@@ -39,6 +40,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimited = getRateLimitResponse(request, 'admin')
+  if (rateLimited) return rateLimited
+
   const supabase = await checkAdmin()
   if (!supabase) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

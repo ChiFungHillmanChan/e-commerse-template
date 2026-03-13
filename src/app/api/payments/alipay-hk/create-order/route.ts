@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { alipayHkProvider } from '@/lib/payments/alipay-hk'
 import { DEFAULT_CURRENCY } from '@/lib/constants'
+import { getRateLimitResponse } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
+  const rateLimited = getRateLimitResponse(request, 'payments')
+  if (rateLimited) return rateLimited
+
   try {
     const body = await request.json()
     const { orderId } = body as { orderId?: string }

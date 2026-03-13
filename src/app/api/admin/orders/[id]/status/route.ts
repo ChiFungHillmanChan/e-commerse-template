@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/email/send'
 import { OrderStatusUpdateEmail } from '@/lib/email/templates/order-status-update'
+import { getRateLimitResponse } from '@/lib/rate-limit'
 
 async function checkAdmin() {
   const supabase = await createClient()
@@ -40,6 +41,9 @@ export async function PUT(
   if (!supabase) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+
+  const rateLimited = getRateLimitResponse(request, 'admin')
+  if (rateLimited) return rateLimited
 
   try {
     const body = await request.json()
