@@ -46,5 +46,37 @@
     "cart": "購物車是空的",
     "products": "找不到產品",
     "orders": "暫時沒有訂單"
+  },
+  "auth": {
+    "login": "登入",
+    "signup": "註冊",
+    "logout": "登出",
+    "forgotPassword": "忘記密碼？",
+    "resetPassword": "重設密碼",
+    "email": "電郵",
+    "password": "密碼",
+    "confirmPassword": "確認密碼",
+    "firstName": "名",
+    "lastName": "姓",
+    "phone": "電話",
+    "noAccount": "還沒有帳戶？",
+    "hasAccount": "已經有帳戶？",
+    "resetSent": "重設密碼電郵已發送，請檢查你的收件箱。",
+    "loginError": "電郵或密碼不正確。",
+    "signupError": "無法建立帳戶，請再試一次。",
+    "passwordMismatch": "密碼不一致。"
+  },
+  "errors": {
+    "somethingWentWrong": "發生錯誤",
+    "tryAgain": "重試",
+    "goHome": "返回首頁",
+    "goToDashboard": "返回控制台",
+    "unexpectedError": "發生意外錯誤，請重試。",
+    "cartPreserved": "你的購物車商品已保留。",
+    "pageNotFound": "找不到頁面",
+    "pageNotFoundDescription": "你正在尋找的頁面不存在。",
+    "productNotFound": "找不到產品",
+    "productNotFoundDescription": "此產品可能已被移除或不再可用。",
+    "browseProducts": "瀏覽產品"
   }
 }

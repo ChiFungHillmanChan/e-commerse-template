@@ -46,5 +46,37 @@
     "cart": "Your cart is empty",
     "products": "No products found",
     "orders": "No orders yet"
+  },
+  "auth": {
+    "login": "Log In",
+    "signup": "Sign Up",
+    "logout": "Log Out",
+    "forgotPassword": "Forgot Password?",
+    "resetPassword": "Reset Password",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "phone": "Phone",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "resetSent": "Password reset email sent. Check your inbox.",
+    "loginError": "Invalid email or password.",
+    "signupError": "Could not create account. Try again.",
+    "passwordMismatch": "Passwords do not match."
+  },
+  "errors": {
+    "somethingWentWrong": "Something went wrong",
+    "tryAgain": "Try Again",
+    "goHome": "Go Home",
+    "goToDashboard": "Go to Dashboard",
+    "unexpectedError": "An unexpected error occurred. Please try again.",
+    "cartPreserved": "Your cart items are preserved.",
+    "pageNotFound": "Page Not Found",
+    "pageNotFoundDescription": "The page you're looking for doesn't exist.",
+    "productNotFound": "Product Not Found",
+    "productNotFoundDescription": "This product may have been removed or is no longer available.",
+    "browseProducts": "Browse Products"
   }
 }
