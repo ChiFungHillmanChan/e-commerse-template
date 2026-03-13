@@ -1,18 +1,30 @@
 import { z } from 'zod'
 
-export const checkoutSchema = z.object({
-  email: z.string().email(),
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  phone: z.string().min(8),
-  address: z.string().min(1),
-  city: z.string().min(1),
-  district: z.string().optional(),
+export const orderSchema = z.object({
+  customerInfo: z.object({
+    email: z.string().email(),
+    firstName: z.string().min(1),
+    lastName: z.string().min(1),
+    phone: z.string().optional(),
+  }),
+  shippingAddress: z.object({
+    line1: z.string().min(1),
+    line2: z.string().optional(),
+    city: z.string().min(1),
+    state: z.string().optional(),
+    postalCode: z.string().optional(),
+    country: z.string().min(1).default('HK'),
+  }),
+  items: z.array(z.object({
+    productId: z.string().uuid(),
+    quantity: z.number().int().positive(),
+    variantId: z.string().optional(),
+  })).min(1),
   paymentMethod: z.enum(['stripe', 'alipay_hk', 'payme', 'fps']),
   notes: z.string().optional(),
 })
 
-export type CheckoutFormData = z.infer<typeof checkoutSchema>
+export type OrderInput = z.infer<typeof orderSchema>
 
 export const productSchema = z.object({
   nameEn: z.string().min(1),
