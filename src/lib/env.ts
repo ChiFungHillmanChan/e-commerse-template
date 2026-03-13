@@ -33,6 +33,11 @@ const optionalEnvSchema = z.object({
 })
 
 function validateEnv() {
+  // Skip validation during build (next build runs in a limited env)
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return {} as z.infer<typeof requiredEnvSchema>
+  }
+
   // Validate required
   const requiredResult = requiredEnvSchema.safeParse(process.env)
   if (!requiredResult.success) {

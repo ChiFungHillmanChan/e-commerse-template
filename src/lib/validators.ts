@@ -13,7 +13,7 @@ export const orderSchema = z.object({
     city: z.string().min(1),
     state: z.string().optional(),
     postalCode: z.string().optional(),
-    country: z.string().min(1).default('HK'),
+    country: z.string().min(1),
   }),
   items: z.array(z.object({
     productId: z.string().uuid(),
