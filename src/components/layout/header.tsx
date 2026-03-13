@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
-import { Search, ShoppingCart, Menu, Store } from 'lucide-react'
+import { Search, ShoppingCart, Menu, Store, User, LogOut, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -13,16 +14,32 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { LocaleSwitcher } from '@/components/layout/locale-switcher'
 import { MobileNav } from '@/components/layout/mobile-nav'
-import { cn } from '@/lib/utils'
+import { useAuth } from '@/components/auth/auth-provider'
+import { useCart } from '@/hooks/use-cart'
+import { createClient } from '@/lib/supabase/client'
 
 export function Header() {
   const t = useTranslations('common')
   const [open, setOpen] = useState(false)
+  const { user, isAdmin } = useAuth()
+  const { itemCount } = useCart()
+  const router = useRouter()
+  const supabase = createClient()
+  const cartItemCount = itemCount()
 
-  // Placeholder cart item count - will be replaced with real cart state
-  const cartItemCount = 0
+  async function handleLogout() {
+    await supabase.auth.signOut()
+    router.refresh()
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -74,6 +91,40 @@ export function Header() {
               )}
             </Link>
           </Button>
+
+          {/* Auth state */}
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <User className="size-5" />
+                  <span className="sr-only">{t('nav.account')}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href="/account">{t('nav.account')}</Link>
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin">
+                      <Shield className="mr-2 size-4" />
+                      {t('nav.admin')}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="mr-2 size-4" />
+                  {t('nav.logout')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/auth/login">{t('nav.login')}</Link>
+            </Button>
+          )}
 
           {/* Mobile menu */}
           <Sheet open={open} onOpenChange={setOpen}>
