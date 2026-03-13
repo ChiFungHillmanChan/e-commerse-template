@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useTranslations, useLocale } from 'next-intl'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,7 +15,8 @@ import { QrCodeDisplay } from '@/components/storefront/qr-code-display'
 import { useCart } from '@/hooks/use-cart'
 import { Link, useRouter } from '@/i18n/navigation'
 import { formatPrice } from '@/lib/utils'
-import { Loader2, ShoppingCart } from 'lucide-react'
+import { Loader2, ShoppingCart, AlertCircle } from 'lucide-react'
+import { orderSchema, type OrderInput } from '@/lib/validators'
 import type { PAYMENT_METHODS } from '@/lib/constants'
 
 type PaymentMethod = (typeof PAYMENT_METHODS)[keyof typeof PAYMENT_METHODS]
@@ -26,6 +29,13 @@ interface QrPaymentData {
   deepLink?: string
 }
 
+interface OutOfStockItem {
+  productId: string
+  name: string
+  requested: number
+  available: number
+}
+
 export default function CheckoutPage() {
   const t = useTranslations('storefront.checkout')
   const tCart = useTranslations('storefront.cart')
@@ -35,85 +45,83 @@ export default function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart()
 
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('stripe')
   const [qrPayment, setQrPayment] = useState<QrPaymentData | null>(null)
-
-  const [form, setForm] = useState({
-    email: '',
-    phone: '',
-    firstName: '',
-    lastName: '',
-    address: '',
-    city: '',
-    district: '',
-    notes: '',
-  })
+  const [outOfStockItems, setOutOfStockItems] = useState<OutOfStockItem[]>([])
 
   const total = subtotal()
   const shippingFee = total >= 500 ? 0 : 50
   const grandTotal = total + shippingFee
 
-  const updateField = (field: string, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }))
-  }
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<OrderInput>({
+    resolver: zodResolver(orderSchema),
+    defaultValues: {
+      customerInfo: { email: '', firstName: '', lastName: '', phone: '' },
+      shippingAddress: { line1: '', line2: '', city: '', state: '', postalCode: '', country: 'HK' },
+      items: items.map(item => ({
+        productId: item.id,
+        quantity: item.quantity,
+        variantId: item.variant,
+      })),
+      paymentMethod: 'stripe',
+      notes: '',
+    },
+  })
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const paymentMethod = watch('paymentMethod')
+
+  const onSubmit = async (data: OrderInput) => {
     if (items.length === 0) return
-
     setIsSubmitting(true)
+    setOutOfStockItems([])
 
     try {
+      // Always use fresh cart items
+      data.items = items.map(item => ({
+        productId: item.id,
+        quantity: item.quantity,
+        variantId: item.variant,
+      }))
+
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: items.map((item) => ({
-            productId: item.id,
-            quantity: item.quantity,
-            variant: item.variant,
-          })),
-          customer: {
-            email: form.email,
-            phone: form.phone,
-            firstName: form.firstName,
-            lastName: form.lastName,
-          },
-          shippingAddress: {
-            address: form.address,
-            city: form.city,
-            district: form.district,
-          },
-          notes: form.notes,
-          paymentMethod,
-        }),
+        body: JSON.stringify(data),
       })
 
-      const data = await response.json()
+      const result = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create order')
+        if (result.outOfStockItems) {
+          setOutOfStockItems(result.outOfStockItems)
+        }
+        throw new Error(result.error || 'Failed to create order')
       }
 
-      if (paymentMethod === 'stripe' && data.checkoutUrl) {
+      if (paymentMethod === 'stripe' && result.checkoutUrl) {
         clearCart()
-        window.location.href = data.checkoutUrl
+        window.location.href = result.checkoutUrl
         return
       }
 
-      if (['alipay_hk', 'payme', 'fps'].includes(paymentMethod) && data.payment) {
+      if (['alipay_hk', 'payme', 'fps'].includes(paymentMethod) && result.payment) {
         setQrPayment({
-          paymentId: data.payment.id,
-          qrCodeDataUrl: data.payment.qrCodeUrl,
+          paymentId: result.payment.id,
+          qrCodeDataUrl: result.payment.qrCodeUrl,
           method: paymentMethod as 'alipay_hk' | 'payme' | 'fps',
-          expiresAt: new Date(data.payment.expiresAt),
-          deepLink: data.payment.deepLink,
+          expiresAt: new Date(result.payment.expiresAt),
+          deepLink: result.payment.deepLink,
         })
         return
       }
 
       clearCart()
-      router.push(`/order/confirmation?order_id=${data.orderId}`)
+      router.push(`/order/confirmation?order_id=${result.orderId}`)
     } catch (error) {
       console.error('Checkout error:', error)
     } finally {
@@ -161,7 +169,23 @@ export default function CheckoutPage() {
     <div className="container mx-auto px-4 py-8">
       <h1 className="mb-8 text-3xl font-bold">{t('title')}</h1>
 
-      <form onSubmit={handleSubmit}>
+      {outOfStockItems.length > 0 && (
+        <div className="mb-6 rounded-lg border border-destructive/50 bg-destructive/10 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertCircle className="h-5 w-5 text-destructive" />
+            <p className="font-semibold text-destructive">Some items are out of stock</p>
+          </div>
+          <ul className="space-y-1 text-sm">
+            {outOfStockItems.map(item => (
+              <li key={item.productId}>
+                {item.name}: requested {item.requested}, only {item.available} available
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)}>
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-3">
           {/* Form */}
           <div className="space-y-8 lg:col-span-2">
@@ -174,20 +198,19 @@ export default function CheckoutPage() {
                   <Input
                     id="email"
                     type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) => updateField('email', e.target.value)}
+                    {...register('customerInfo.email')}
                     placeholder="you@example.com"
                   />
+                  {errors.customerInfo?.email && (
+                    <p className="text-sm text-destructive">{errors.customerInfo.email.message}</p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="phone">{t('phone')}</Label>
                   <Input
                     id="phone"
                     type="tel"
-                    required
-                    value={form.phone}
-                    onChange={(e) => updateField('phone', e.target.value)}
+                    {...register('customerInfo.phone')}
                     placeholder="+852 9XXX XXXX"
                   />
                 </div>
@@ -202,47 +225,49 @@ export default function CheckoutPage() {
                   <Label htmlFor="firstName">{t('firstName')}</Label>
                   <Input
                     id="firstName"
-                    required
-                    value={form.firstName}
-                    onChange={(e) => updateField('firstName', e.target.value)}
+                    {...register('customerInfo.firstName')}
                   />
+                  {errors.customerInfo?.firstName && (
+                    <p className="text-sm text-destructive">{errors.customerInfo.firstName.message}</p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="lastName">{t('lastName')}</Label>
                   <Input
                     id="lastName"
-                    required
-                    value={form.lastName}
-                    onChange={(e) => updateField('lastName', e.target.value)}
+                    {...register('customerInfo.lastName')}
                   />
+                  {errors.customerInfo?.lastName && (
+                    <p className="text-sm text-destructive">{errors.customerInfo.lastName.message}</p>
+                  )}
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="address">{t('address')}</Label>
+                  <Label htmlFor="line1">{t('address')}</Label>
                   <Input
-                    id="address"
-                    required
-                    value={form.address}
-                    onChange={(e) => updateField('address', e.target.value)}
+                    id="line1"
+                    {...register('shippingAddress.line1')}
                   />
+                  {errors.shippingAddress?.line1 && (
+                    <p className="text-sm text-destructive">{errors.shippingAddress.line1.message}</p>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="district">{t('district')}</Label>
+                  <Label htmlFor="line2">Address Line 2</Label>
                   <Input
-                    id="district"
-                    required
-                    value={form.district}
-                    onChange={(e) => updateField('district', e.target.value)}
+                    id="line2"
+                    {...register('shippingAddress.line2')}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="city">{t('city')}</Label>
                   <Input
                     id="city"
-                    required
-                    value={form.city}
-                    onChange={(e) => updateField('city', e.target.value)}
+                    {...register('shippingAddress.city')}
                     placeholder="Hong Kong"
                   />
+                  {errors.shippingAddress?.city && (
+                    <p className="text-sm text-destructive">{errors.shippingAddress.city.message}</p>
+                  )}
                 </div>
               </div>
             </section>
@@ -252,7 +277,7 @@ export default function CheckoutPage() {
               <h2 className="mb-4 text-lg font-semibold">{t('paymentMethod')}</h2>
               <PaymentSelector
                 value={paymentMethod}
-                onChange={setPaymentMethod}
+                onChange={(method) => setValue('paymentMethod', method as OrderInput['paymentMethod'])}
                 enabledMethods={['stripe', 'alipay_hk', 'payme', 'fps']}
               />
             </section>
@@ -261,8 +286,7 @@ export default function CheckoutPage() {
             <section>
               <h2 className="mb-4 text-lg font-semibold">{t('orderNotes')}</h2>
               <Textarea
-                value={form.notes}
-                onChange={(e) => updateField('notes', e.target.value)}
+                {...register('notes')}
                 rows={3}
                 placeholder={t('orderNotes')}
               />
