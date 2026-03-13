@@ -60,7 +60,8 @@
 ### Changes
 
 **Fix Field Mapping (form adapts to API's nested structure):**
-- Replace `checkoutSchema` with new `orderSchema` in `src/lib/validators.ts` — nested structure matching what `/api/orders` expects: `{ customerInfo: {...}, shippingAddress: {...}, items: [{productId, quantity, variantId}] }`
+- Replace `checkoutSchema` with new `orderSchema` in `src/lib/validators.ts` — nested structure matching what `/api/orders` expects: `{ customerInfo: {...}, shippingAddress: {...}, items: [{productId, quantity, variantId?}] }`
+- `variantId` is optional — product variants are stored as a JSON array on `products.variants`. The `variantId` is a string key into that array (e.g. `"red-xl"`), not a FK to a separate table.
 - Form submits nested structure; API validates with same schema
 - **Price is NOT submitted by client** — API looks up authoritative `unitPrice` from `products` table and captures `productSnapshot` server-side. This fixes the security issue of trusting client prices.
 
@@ -186,6 +187,7 @@
 - Product detail page: average star rating + review count below product name
 - Product detail page: reviews section — list of approved reviews with star display, title, content, author first name, date
 - Review form: star rating picker + title + content textarea, only shown to authenticated users who have a delivered order containing this product
+- **Purchase verification:** Add `user_id` column (nullable FK → auth.users.id) to `orders` table via migration. When an authenticated user places an order, `user_id` is set. Guest orders have `user_id = NULL`. Review gate joins `orders.user_id = auth.uid()` + `order_items.product_id` to verify purchase. Guest orders cannot leave reviews.
 - Product cards: show average rating (stars) if reviews exist
 
 **Admin UI:**
