@@ -4,7 +4,7 @@ import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { redirect } from '@/i18n/navigation'
-import { User, Package, Settings, Mail, Phone, MapPin } from 'lucide-react'
+import { User, Package, Settings, Mail, Phone, MapPin, Heart, UserCog } from 'lucide-react'
 import type { Metadata } from 'next'
 
 export async function generateMetadata({
@@ -122,17 +122,35 @@ export default async function AccountPage({
             </div>
           </Link>
 
-          <div className="flex items-center gap-4 rounded-lg border bg-card p-6">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-              <Settings className="h-5 w-5 text-muted-foreground" />
+          <Link
+            href="/account/profile"
+            className="flex items-center gap-4 rounded-lg border bg-card p-6 transition-shadow hover:shadow-md"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <UserCog className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h3 className="font-semibold">{t('settings')}</h3>
+              <h3 className="font-semibold">{t('profile')}</h3>
               <p className="text-sm text-muted-foreground">
-                Manage your account
+                Edit your profile
               </p>
             </div>
-          </div>
+          </Link>
+
+          <Link
+            href="/account/wishlist"
+            className="flex items-center gap-4 rounded-lg border bg-card p-6 transition-shadow hover:shadow-md"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <Heart className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-semibold">Wishlist</h3>
+              <p className="text-sm text-muted-foreground">
+                Your saved items
+              </p>
+            </div>
+          </Link>
         </div>
 
         {/* Logout */}
