@@ -162,6 +162,31 @@ export default async function OrderConfirmationPage({
         </div>
       </div>
 
+      {/* Shipping Address */}
+      {order.shipping_address && (
+        <div className="mt-6 rounded-lg border bg-card p-6">
+          <h2 className="mb-3 font-semibold">Shipping Address</h2>
+          <div className="text-sm text-muted-foreground">
+            {(() => {
+              const addr = order.shipping_address as { line1?: string; line2?: string; city?: string; country?: string }
+              return (
+                <>
+                  {addr.line1 && <p>{addr.line1}</p>}
+                  {addr.line2 && <p>{addr.line2}</p>}
+                  {addr.city && <p>{addr.city}</p>}
+                  {addr.country && <p>{addr.country}</p>}
+                </>
+              )
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* Timeline */}
+      <div className="mt-6 rounded-lg border bg-muted/50 p-4 text-center text-sm text-muted-foreground">
+        <p>Your order is being processed. We&apos;ll email you when it ships.</p>
+      </div>
+
       <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <Link href={`/order/${order.id}`}>
           <Button variant="outline">{t('tracking')}</Button>
