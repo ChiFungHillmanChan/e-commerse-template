@@ -26,6 +26,7 @@ import { MobileNav } from '@/components/layout/mobile-nav'
 import { useAuth } from '@/components/auth/auth-provider'
 import { useCart } from '@/hooks/use-cart'
 import { createClient } from '@/lib/supabase/client'
+import { ThemeToggle } from '@/components/theme/theme-toggle'
 
 export function Header() {
   const t = useTranslations('common')
@@ -68,6 +69,7 @@ export function Header() {
 
         {/* Right side actions */}
         <div className="flex items-center gap-1">
+          <ThemeToggle />
           <LocaleSwitcher />
 
           <Button variant="ghost" size="icon" asChild>
