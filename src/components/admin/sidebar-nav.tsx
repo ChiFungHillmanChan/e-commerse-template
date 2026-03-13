@@ -17,10 +17,11 @@ import {
   ArrowLeft,
   Menu,
   X,
+  Star,
 } from 'lucide-react'
 
 const navItems: {
-  key: 'dashboard' | 'products' | 'categories' | 'orders' | 'customers' | 'payments' | 'settings'
+  key: 'dashboard' | 'products' | 'categories' | 'orders' | 'customers' | 'payments' | 'reviews' | 'settings'
   href: string
   icon: typeof LayoutDashboard
   exact?: boolean
@@ -31,6 +32,7 @@ const navItems: {
   { key: 'orders', href: '/admin/orders', icon: ShoppingCart },
   { key: 'customers', href: '/admin/customers', icon: Users },
   { key: 'payments', href: '/admin/payments', icon: CreditCard },
+  { key: 'reviews', href: '/admin/reviews', icon: Star },
   { key: 'settings', href: '/admin/settings', icon: Settings },
 ]
 
