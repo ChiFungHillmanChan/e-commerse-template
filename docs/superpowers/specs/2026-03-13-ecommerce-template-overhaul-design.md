@@ -11,7 +11,7 @@
 ### Current State
 - Admin layout checks `user_roles` table, redirects if not authenticated
 - No login, signup, or password reset pages exist
-- No auth middleware — only layout-level checks
+- Middleware exists but only handles i18n routing — no auth protection
 - No way to actually become authenticated
 
 ### Changes
@@ -24,9 +24,15 @@
 
 **Auth Infrastructure:**
 - `AuthProvider` context component wrapping the app — provides session state to client components
-- Middleware-level route protection for `/admin/*` and `/account/*` (not just layout redirect)
+- Extend existing i18n middleware to also handle auth — protect `/admin/*` and `/account/*` routes (redirect to login if no session)
 - First signup automatically gets admin role (developer convenience for setup)
 - Subsequent signups are customers by default
+
+**Account Pages:**
+- `/[locale]/account` — account overview (name, email, quick links)
+- `/[locale]/account/orders` — order history (already partially exists, needs auth gate)
+- `/[locale]/account/profile` — edit name, phone, address
+- `/[locale]/account/wishlist` — (defined in Domain 6)
 
 **Header Changes:**
 - Show "Login" link when unauthenticated
@@ -40,17 +46,23 @@
 ## Domain 2: Checkout & Order Flow
 
 ### Current State (Broken)
-- Checkout form field names don't match `/api/orders` expectations (`customer` vs `customerInfo`, `address` vs `line1`)
-- Zod schema in `validators.ts` exists but isn't used in checkout form
+- Checkout form field names don't match `/api/orders` expectations:
+  - Form sends `customer: { email, phone, firstName, lastName }` → API expects `customerInfo`
+  - Form sends `shippingAddress: { address, city, district }` → API expects `shippingAddress: { line1, city, country, postalCode }`
+  - Form sends cart items without `unitPrice` or `productSnapshot` → API expects both (critical data gap)
+  - Form sends `variant` in items → API doesn't expect it
+- Existing `checkoutSchema` in `validators.ts` validates flat fields but API expects nested structure — schema is unused anyway
 - No backend stock validation — can order out-of-stock items
 - `products.stock` never decremented after order
 - No client-side validation error display
+- API trusts client-submitted prices (security issue)
 
 ### Changes
 
-**Fix Field Mapping:**
-- Single Zod schema (`orderSchema`) used by both checkout form and `/api/orders`
-- Schema defined in `src/lib/validators.ts`, imported by both
+**Fix Field Mapping (form adapts to API's nested structure):**
+- Replace `checkoutSchema` with new `orderSchema` in `src/lib/validators.ts` — nested structure matching what `/api/orders` expects: `{ customerInfo: {...}, shippingAddress: {...}, items: [{productId, quantity, variantId}] }`
+- Form submits nested structure; API validates with same schema
+- **Price is NOT submitted by client** — API looks up authoritative `unitPrice` from `products` table and captures `productSnapshot` server-side. This fixes the security issue of trusting client prices.
 
 **Client-Side Validation:**
 - Wire `react-hook-form` with Zod resolver on checkout form
@@ -60,7 +72,7 @@
 **Backend Stock Validation:**
 - `/api/orders` checks all cart items have sufficient `products.stock` before creating order
 - Returns `400` with specific error: which item(s) are out of stock and available quantity
-- Atomic check — uses Supabase transaction to prevent race conditions
+- Atomic check via PostgreSQL function called through `supabase.rpc('create_order_with_stock_check', ...)` — Supabase JS client has no native transaction API, so stock validation + order creation happens in a single Postgres function
 
 **Stock Decrement:**
 - Supabase database function/trigger: when `order_items` row inserted, decrement `products.stock` by `quantity`
@@ -107,8 +119,8 @@
 
 ### Current State
 - Dark theme CSS variables fully defined in `globals.css`
-- `next-themes` package installed but not used
-- No `ThemeProvider`, no toggle component
+- `next-themes` package installed but only used by Sonner toast component (`useTheme` import) — no `ThemeProvider` wrapping the app, so `useTheme()` returns defaults
+- No toggle component
 
 ### Changes
 - Add `ThemeProvider` in root layout (`attribute="class"`, `defaultTheme="system"`)
@@ -153,7 +165,7 @@
 ### Wishlist
 
 **Database:**
-- `wishlists` table: `id`, `user_id` (FK users), `product_id` (FK products), `created_at`
+- `wishlists` table: `id`, `user_id` (FK → auth.users.id), `product_id` (FK → products.id), `created_at`
 - Unique constraint on `(user_id, product_id)`
 - RLS: users can only read/insert/delete their own rows
 
@@ -167,8 +179,8 @@
 ### Reviews
 
 **Database:**
-- `reviews` table: `id`, `product_id` (FK), `customer_id` (FK), `rating` (1-5 integer), `title` (text), `content` (text), `status` (enum: pending/approved/rejected), `created_at`, `updated_at`
-- RLS: anyone can read approved reviews; authenticated users can insert (if they purchased the product); admin can update status
+- `reviews` table: `id`, `product_id` (FK → products.id), `user_id` (FK → auth.users.id, NOT customers.id since customers table uses email as PK), `rating` (1-5 integer), `title` (text), `content` (text), `status` (enum: pending/approved/rejected), `created_at`, `updated_at`
+- RLS: anyone can read approved reviews; authenticated users can insert (if they purchased the product — join through orders by user_id); admin can update status
 
 **Storefront UI:**
 - Product detail page: average star rating + review count below product name
@@ -187,8 +199,9 @@
 ## Domain 7: Security & Infrastructure
 
 ### Rate Limiting
-- In-memory rate limiter (no Redis dependency — template stays simple)
-- `src/lib/rate-limit.ts` — sliding window counter per IP
+- In-memory rate limiter using `Map` with sliding window counter per IP
+- `src/lib/rate-limit.ts` — reusable `rateLimit(ip, route, limit, windowMs)` helper
+- **Limitation:** In-memory store resets on deploy/restart and doesn't share state across serverless instances. This is intentional — it provides basic protection for single-instance/self-hosted deployments without adding Redis. For Vercel/serverless production, swap to Upstash Redis rate limiting (drop-in replacement, same API shape).
 - Limits:
   - `/api/orders` — 10 req/min
   - `/api/payments/*` — 20 req/min
@@ -280,8 +293,9 @@
 **New Database Objects:**
 - `wishlists` table + RLS policies
 - `reviews` table + RLS policies
-- `decrement_stock` function + trigger on `order_items` insert
-- Migration file for all new tables/functions
+- `create_order_with_stock_check` RPC function (atomic order creation + stock validation)
+- `decrement_stock` trigger function on `order_items` insert
+- Separate migration files per domain for clean rollback: `wishlists`, `reviews`, `stock_functions`
 
 **New Env Vars:**
 - `RESEND_API_KEY` (optional)
@@ -294,7 +308,7 @@
 After implementation, the template workflow is:
 1. Clone repo
 2. Create Supabase project, run migrations
-3. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_URL` in `.env.local`
+3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL` in `.env.local`
 4. Optionally add Stripe keys (and/or other payment provider keys)
 5. Optionally add Resend API key for emails
 6. `pnpm install && pnpm dev`
